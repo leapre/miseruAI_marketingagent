@@ -1,0 +1,54 @@
+erDiagram
+    Plans ||--o{ Users : "has"
+    Users ||--o{ ChatSessions : "creates"
+    Users ||--o{ TokenUsageLogs : "generates"
+    Users ||--o{ BusinessProfiles : "owns"
+    ChatSessions ||--o{ TokenUsageLogs : "contains"
+
+    Plans {
+        INT id PK
+        VARCHAR name "Free, Pro, Enterprise"
+        BIGINT token_limit
+        INT price
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+
+    Users {
+        UUID id PK
+        VARCHAR email UK
+        VARCHAR password_hash
+        INT plan_id FK
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+
+    ChatSessions {
+        UUID id PK
+        UUID user_id FK
+        VARCHAR agent_type "Web Builder, Map Analyst, etc."
+        TIMESTAMPTZ created_at
+    }
+
+    TokenUsageLogs {
+        BIGINT id PK
+        UUID session_id FK
+        UUID user_id FK
+        INT input_tokens
+        INT output_tokens
+        INT total_tokens
+        VARCHAR model_name
+        DECIMAL cost
+        TIMESTAMPTZ created_at
+    }
+
+    BusinessProfiles {
+        UUID id PK
+        UUID user_id FK
+        VARCHAR business_name
+        TEXT address
+        VARCHAR category
+        VARCHAR gmb_url
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ミセルAI - Webマーケティング支援AIエージェント</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'deep-blue': '#1E40AF',
+                        'deep-blue-light': '#3B82F6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+        .agent-card {
+            transition: all 0.3s ease;
+        }
+        .agent-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        .chat-message {
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- トップ画面（モード選択） -->
+    <div id="top-screen" class="min-h-screen flex flex-col">
+        <!-- ヘッダー -->
+        <header class="py-6 px-8 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-deep-blue rounded-lg flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <span class="text-xl font-bold text-gray-900">ミセルAI</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-sm text-gray-500">Free プラン</span>
+                <div class="w-8 h-8 bg-gray-200 rounded-full"></div>
+            </div>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main class="flex-1 flex flex-col items-center justify-center px-8 pb-16">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-bold text-gray-900 mb-4">何をお手伝いしましょうか？</h1>
+                <p class="text-lg text-gray-500">目的に合わせたAIエージェントが、あなたのマーケティングを支援します。</p>
+            </div>
+
+            <!-- エージェント選択カード（5つ） -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl w-full">
+                <!-- HP・LP制作 -->
+                <div class="agent-card bg-white rounded-2xl p-6 border border-gray-200 cursor-pointer" onclick="openChat('web-builder')">
+                    <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-deep-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">HP・LP制作</h3>
+                    <p class="text-xs text-gray-500 mb-3">Web Builder</p>
+                    <p class="text-sm text-gray-600">Webサイトやランディングページの制作を支援。デザイン提案からコーディングまでお任せ。</p>
+                </div>
+
+                <!-- SEO対策 -->
+                <div class="agent-card bg-white rounded-2xl p-6 border border-gray-200 cursor-pointer" onclick="openChat('search-analyst')">
+                    <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">SEO対策</h3>
+                    <p class="text-xs text-gray-500 mb-3">Search Analyst</p>
+                    <p class="text-sm text-gray-600">検索エンジン最適化を支援。キーワード分析や競合調査で上位表示へ導きます。</p>
+                </div>
+
+                <!-- MEO対策 -->
+                <div class="agent-card bg-white rounded-2xl p-6 border border-gray-200 cursor-pointer" onclick="openChat('map-analyst')">
+                    <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">MEO対策</h3>
+                    <p class="text-xs text-gray-500 mb-3">Map Analyst</p>
+                    <p class="text-sm text-gray-600">Googleビジネスプロフィールの最適化を支援。投稿作成や口コミ返信を自動化。</p>
+                </div>
+
+                <!-- SNS運用 -->
+                <div class="agent-card bg-white rounded-2xl p-6 border border-gray-200 cursor-pointer" onclick="openChat('social-manager')">
+                    <div class="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-pink-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">SNS運用</h3>
+                    <p class="text-xs text-gray-500 mb-3">Social Manager</p>
+                    <p class="text-sm text-gray-600">ソーシャルメディアの運用を支援。投稿コンテンツ作成からエンゲージメント分析まで。</p>
+                </div>
+
+                <!-- 広告運用 -->
+                <div class="agent-card bg-white rounded-2xl p-6 border border-gray-200 cursor-pointer" onclick="openChat('ads-planner')">
+                    <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-orange-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-1">広告運用</h3>
+                    <p class="text-xs text-gray-500 mb-3">Ads Planner</p>
+                    <p class="text-sm text-gray-600">オンライン広告の出稿と最適化を支援。予算に合わせた効果的な広告戦略を提案。</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- フッター -->
+        <footer class="py-4 text-center text-sm text-gray-400">
+            <p>© 2026 ミセルAI. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- チャット画面 -->
+    <div id="chat-screen" class="min-h-screen flex flex-col hidden">
+        <!-- ヘッダー -->
+        <header class="py-4 px-6 flex justify-between items-center border-b border-gray-200 bg-white">
+            <div class="flex items-center gap-4">
+                <button onclick="goBack()" class="p-2 hover:bg-gray-100 rounded-lg transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <div class="flex items-center gap-3">
+                    <div id="agent-icon" class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-deep-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 id="agent-title" class="font-bold text-gray-900">HP・LP制作</h2>
+                        <p id="agent-subtitle" class="text-sm text-gray-500">Web Builder</p>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right">
+                    <p class="text-xs text-gray-400">今月の使用量</p>
+                    <p class="text-sm font-medium text-gray-700">2,450 / 10,000 トークン</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- チャットエリア -->
+        <main id="chat-area" class="flex-1 overflow-y-auto p-6 bg-gray-50 scrollbar-hide">
+            <div class="max-w-3xl mx-auto space-y-6">
+                <!-- AIメッセージ -->
+                <div class="chat-message flex gap-4">
+                    <div class="w-8 h-8 bg-deep-blue rounded-lg flex-shrink-0 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-white" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-tl-none p-4 shadow-sm border border-gray-100 max-w-xl">
+                        <p id="initial-message" class="text-gray-700 whitespace-pre-line">こんにちは！HP・LP制作エージェントです。どのようなWebサイトを作りたいですか？</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 入力エリア -->
+        <div class="p-4 bg-white border-t border-gray-200">
+            <div class="max-w-3xl mx-auto">
+                <div class="flex gap-3 items-end">
+                    <div class="flex-1 relative">
+                        <textarea 
+                            id="message-input"
+                            rows="1" 
+                            placeholder="メッセージを入力..." 
+                            class="w-full px-4 py-3 bg-gray-100 rounded-xl border-0 focus:ring-2 focus:ring-deep-blue focus:bg-white resize-none transition"
+                            onkeydown="handleKeyDown(event)"
+                        ></textarea>
+                    </div>
+                    <button 
+                        onclick="sendMessage()"
+                        class="p-3 bg-deep-blue text-white rounded-xl hover:bg-deep-blue-light transition flex-shrink-0"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                        </svg>
+                    </button>
+                </div>
+                <p class="text-xs text-gray-400 mt-2 text-center">Enterで送信 / Shift+Enterで改行</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const agentConfig = {
+            'web-builder': {
+                title: 'HP・LP制作',
+                subtitle: 'Web Builder',
+                iconBg: 'bg-blue-100',
+                iconColor: 'text-deep-blue',
+                iconSvg: '<path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />',
+                initialMessage: 'こんにちは！HP・LP制作エージェントです。どのようなWebサイトを作りたいですか？\n\n例えば、以下のような情報を教えていただけると、より具体的なご提案ができます：\n\n・事業内容やサービス\n・ターゲットとなるお客様\n・参考にしたいサイトのURL\n・ご希望のデザインテイスト',
+                responseMessage: 'ありがとうございます。ご要望を承りました。\n\n詳細を確認させてください。具体的にどのような業種・サービスのサイトをお考えですか？また、参考にしたいサイトがあればURLを教えてください。'
+            },
+            'search-analyst': {
+                title: 'SEO対策',
+                subtitle: 'Search Analyst',
+                iconBg: 'bg-green-100',
+                iconColor: 'text-green-600',
+                iconSvg: '<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />',
+                initialMessage: 'こんにちは！SEO対策エージェントです。検索順位を上げたいWebサイトのURLを教えてください。\n\n現在の課題や、狙いたいキーワードがあれば、合わせてお聞かせください。\n\nまた、記事作成やアイキャッチ画像の作成もサポートできます。',
+                responseMessage: 'ありがとうございます。サイトの分析を開始します。\n\n現在、以下の項目を確認しています：\n・技術的SEO（サイトスピード、モバイル対応）\n・コンテンツ分析\n・競合サイト調査\n\n少々お待ちください...'
+            },
+            'map-analyst': {
+                title: 'MEO対策',
+                subtitle: 'Map Analyst',
+                iconBg: 'bg-red-100',
+                iconColor: 'text-red-600',
+                iconSvg: '<path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />',
+                initialMessage: 'こんにちは！MEO対策エージェントです。Googleマップでの集客を強化しましょう。\n\nまずは以下の情報を教えてください：\n\n・店舗名\n・所在地（市区町村まで）\n・業種（例：美容室、飲食店、クリニックなど）\n・現在のGoogleビジネスプロフィールの運用状況',
+                responseMessage: 'ありがとうございます。\n\nまずは競合分析とエリア特性の調査を行います。その後、以下のサポートが可能です：\n\n・投稿コンテンツの作成\n・口コミ返信Botの作成\n・プロフィール最適化の提案\n\n調査を開始しますね。'
+            },
+            'social-manager': {
+                title: 'SNS運用',
+                subtitle: 'Social Manager',
+                iconBg: 'bg-pink-100',
+                iconColor: 'text-pink-600',
+                iconSvg: '<path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />',
+                initialMessage: 'こんにちは！SNS運用エージェントです。どのSNSプラットフォームの運用をお手伝いしましょうか？\n\n・X (Twitter)\n・Instagram\n・Facebook\n・LinkedIn\n\nまた、投稿の目的（認知拡大、集客、ブランディングなど）も教えていただけると助かります。',
+                responseMessage: 'ありがとうございます。\n\nターゲット層と投稿テーマを整理して、最適な投稿プランをご提案します。\n\n投稿文と画像の自動生成、投稿予約カレンダーの作成も可能です。'
+            },
+            'ads-planner': {
+                title: '広告運用',
+                subtitle: 'Ads Planner',
+                iconBg: 'bg-orange-100',
+                iconColor: 'text-orange-600',
+                iconSvg: '<path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />',
+                initialMessage: 'こんにちは！広告運用エージェントです。どのような広告をお考えですか？\n\n・Google広告（検索、ディスプレイ）\n・Meta広告（Facebook、Instagram）\n・その他\n\n今月の広告予算はどのくらいをお考えですか？',
+                responseMessage: 'ありがとうございます。\n\nご予算とターゲットに合わせて、最適な広告プランをご提案します。\n\n・広告見出し・説明文の作成\n・バナー画像の自動生成\n・A/Bテストの設計\n\nまずはターゲットオーディエンスの定義から始めましょう。'
+            }
+        };
+
+        let currentAgent = null;
+
+        function openChat(agentType) {
+            currentAgent = agentType;
+            const config = agentConfig[agentType];
+            
+            document.getElementById('agent-title').textContent = config.title;
+            document.getElementById('agent-subtitle').textContent = config.subtitle;
+            document.getElementById('initial-message').textContent = config.initialMessage;
+            
+            const iconDiv = document.getElementById('agent-icon');
+            iconDiv.className = `w-10 h-10 ${config.iconBg} rounded-xl flex items-center justify-center`;
+            iconDiv.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ${config.iconColor}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">${config.iconSvg}</svg>`;
+            
+            document.getElementById('top-screen').classList.add('hidden');
+            document.getElementById('chat-screen').classList.remove('hidden');
+        }
+
+        function goBack() {
+            document.getElementById('chat-screen').classList.add('hidden');
+            document.getElementById('top-screen').classList.remove('hidden');
+            
+            // チャットエリアをリセット
+            const chatArea = document.getElementById('chat-area').querySelector('.space-y-6');
+            const messages = chatArea.querySelectorAll('.chat-message');
+            messages.forEach((msg, index) => {
+                if (index > 0) msg.remove();
+            });
+            
+            currentAgent = null;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            const chatArea = document.getElementById('chat-area').querySelector('.space-y-6');
+            
+            // ユーザーメッセージを追加
+            const userMessageDiv = document.createElement('div');
+            userMessageDiv.className = 'chat-message flex gap-4 justify-end';
+            userMessageDiv.innerHTML = `
+                <div class="bg-deep-blue text-white rounded-2xl rounded-tr-none p-4 max-w-xl">
+                    <p class="whitespace-pre-line">${message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
+                </div>
+                <div class="w-8 h-8 bg-gray-200 rounded-full flex-shrink-0"></div>
+            `;
+            chatArea.appendChild(userMessageDiv);
+            
+            input.value = '';
+            
+            // AIの応答をシミュレート
+            setTimeout(() => {
+                const config = agentConfig[currentAgent];
+                const aiMessageDiv = document.createElement('div');
+                aiMessageDiv.className = 'chat-message flex gap-4';
+                aiMessageDiv.innerHTML = `
+                    <div class="w-8 h-8 bg-deep-blue rounded-lg flex-shrink-0 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-white" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-tl-none p-4 shadow-sm border border-gray-100 max-w-xl">
+                        <p class="text-gray-700 whitespace-pre-line">${config.responseMessage}</p>
+                    </div>
+                `;
+                chatArea.appendChild(aiMessageDiv);
+                
+                // スクロールを最下部に
+                document.getElementById('chat-area').scrollTop = document.getElementById('chat-area').scrollHeight;
+            }, 1000);
+            
+            // スクロールを最下部に
+            document.getElementById('chat-area').scrollTop = document.getElementById('chat-area').scrollHeight;
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+    </script>
+</body>
+</html>
