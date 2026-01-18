@@ -2,14 +2,17 @@ import { createContext, useContext, useState, useCallback, type ReactNode } from
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { Message, AgentType, TokenUsage } from '../types';
 import { agents } from '../lib/agents';
+import { sendChatMessage } from '../lib/api';
 
 const genAI = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY || '');
+const USE_BACKEND_API = import.meta.env.VITE_USE_BACKEND_API === 'true';
 
 interface ChatContextType {
   messages: Message[];
   isLoading: boolean;
   tokenUsage: TokenUsage;
   currentAgent: AgentType | null;
+  sessionId: string | null;
   setCurrentAgent: (agent: AgentType | null) => void;
   sendMessage: (content: string) => Promise<void>;
   clearChat: () => void;
@@ -68,13 +71,67 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     totalTokens: 0,
   });
   const [currentAgent, setCurrentAgent] = useState<AgentType | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
 
   const clearChat = useCallback(() => {
     setMessages([]);
+    setSessionId(null);
   }, []);
 
-  const sendMessage = useCallback(async (content: string) => {
-    if (!currentAgent || !content.trim()) return;
+  const sendMessageViaBackend = useCallback(async (content: string) => {
+    if (!currentAgent) return;
+
+    const userMessage: Message = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      content: content.trim(),
+      createdAt: new Date(),
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    setIsLoading(true);
+
+    try {
+      const response = await sendChatMessage(currentAgent, content, sessionId || undefined);
+
+      if (response.success && response.data) {
+        const { sessionId: newSessionId, message, tokenUsage: usage } = response.data;
+
+        setSessionId(newSessionId);
+
+        const assistantMessage: Message = {
+          id: message.id,
+          role: 'assistant',
+          content: message.content,
+          createdAt: new Date(message.createdAt),
+        };
+
+        setMessages(prev => [...prev, assistantMessage]);
+
+        setTokenUsage(prev => ({
+          inputTokens: prev.inputTokens + usage.inputTokens,
+          outputTokens: prev.outputTokens + usage.outputTokens,
+          totalTokens: prev.totalTokens + usage.totalTokens,
+        }));
+      } else {
+        throw new Error(response.error || 'Unknown error');
+      }
+    } catch (error) {
+      console.error('Error sending message:', error);
+      const errorMessage: Message = {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        content: 'エラーが発生しました。もう一度お試しください。',
+        createdAt: new Date(),
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentAgent, sessionId]);
+
+  const sendMessageDirect = useCallback(async (content: string) => {
+    if (!currentAgent) return;
 
     const userMessage: Message = {
       id: crypto.randomUUID(),
@@ -90,7 +147,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
       const chatHistory = messages.map(msg => ({
-        role: msg.role === 'user' ? 'user' : 'model',
+        role: msg.role === 'user' ? 'user' as const : 'model' as const,
         parts: [{ text: msg.content }],
       }));
 
@@ -112,7 +169,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
       setMessages(prev => [...prev, assistantMessage]);
 
-      // Update token usage (approximate)
       const inputTokens = content.length / 4;
       const outputTokens = text.length / 4;
       setTokenUsage(prev => ({
@@ -134,10 +190,20 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }
   }, [currentAgent, messages]);
 
+  const sendMessage = useCallback(async (content: string) => {
+    if (!currentAgent || !content.trim()) return;
+
+    if (USE_BACKEND_API) {
+      await sendMessageViaBackend(content);
+    } else {
+      await sendMessageDirect(content);
+    }
+  }, [currentAgent, sendMessageViaBackend, sendMessageDirect]);
+
   const handleSetCurrentAgent = useCallback((agent: AgentType | null) => {
     setCurrentAgent(agent);
+    setSessionId(null);
     if (agent) {
-      // Add initial message from agent
       const initialMessage: Message = {
         id: crypto.randomUUID(),
         role: 'assistant',
@@ -157,6 +223,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         isLoading,
         tokenUsage,
         currentAgent,
+        sessionId,
         setCurrentAgent: handleSetCurrentAgent,
         sendMessage,
         clearChat,
